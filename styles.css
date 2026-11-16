@@ -438,7 +438,7 @@ td:has(.table-checkbox:only-child) {
 }
 
 
-.column-editor-container {
+.embedded-editor-container {
     height: 100%;
     width: 100%;
     padding: 16px;
@@ -446,17 +446,17 @@ td:has(.table-checkbox:only-child) {
     border-radius: 4px;
 }
 
-.column-editor-container > .markdown-source-view {
+.embedded-editor-container > .markdown-source-view {
     min-height: 1.5em;
     font-size: calc(var(--font-text-size) * 0.9)
 }
     
-.column-editor-container .cm-editor {
+.embedded-editor-container .cm-editor {
     flex: none !important;
     min-height: 100% !important;
 }
 
-.column-editor-container .cm-content {
+.embedded-editor-container .cm-content {
     padding-bottom: 0 !important;
 }
 
@@ -570,12 +570,12 @@ td:has(.table-checkbox:only-child) {
 
 
 
-.column-editor-container .markdown-source-view.mod-cm6  .cm-scroller {
+.embedded-editor-container .markdown-source-view.mod-cm6  .cm-scroller {
   scrollbar-gutter: unset;
 }
 
 
-.column-editor-container .cm-embed-block {
+.embedded-editor-container .cm-embed-block {
   max-width: 100%;
 }
 
@@ -642,7 +642,7 @@ td:has(.table-checkbox:only-child) {
       font-size: 1em;
     }
 
-    .column-editor-container > .markdown-source-view {
+    .embedded-editor-container > .markdown-source-view {
       font-size: var(--font-text-size)
     }
 }
@@ -651,3 +651,8 @@ td:has(.table-checkbox:only-child) {
 
 
 
+.internal-embed.is-editing > .embed-title,
+.internal-embed.is-editing > .markdown-embed-content,
+.internal-embed.is-editing > .markdown-embed-link {
+    display: none;
+}

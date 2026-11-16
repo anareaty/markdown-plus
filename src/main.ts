@@ -18,20 +18,23 @@ import { registerCheckboxEvents } from './events';
 import { registerCustomListExtension } from './codeMirrorExtensions/listExtension';
 import { registerCustomListsPostProcessor } from './mdPostProcessors/listPostProcessor';
 import { registerNumberWidgetPostProcessor, registerTableCheckboxPostProcessor } from './mdPostProcessors/tablePostProcessor';
-import { registerCalloutPostProcessor, saveAndUnloadCalloutColumnEditor } from './mdPostProcessors/calloutPostProcessor';
+import { registerCalloutPostProcessor } from './mdPostProcessors/calloutPostProcessor';
 import { registerButtonExtension } from './codeMirrorExtensions/buttonExtension';
 import { registerButtonPostProcessor } from './mdPostProcessors/buttonPostProcessor';
 import { registerEmptyLineExtension } from './codeMirrorExtensions/emptyLineExtension';
 import { registerHighlightsExtension } from './codeMirrorExtensions/highlightsExtension';
 import { registerHighlightsPostProcessor } from './mdPostProcessors/highlightsPostProcessor';
+import { patchEmbed } from './patchEmbed';
+import { saveAndUnloadEditor } from './utils/editor';
 
 
 
 
 export default class MdPlus extends Plugin {
 	settings!: MdPlusSettings
-	activeColumnEditor: any
+	activeEditor: any
 	cachedEditorClass: any
+	uninstallEmbedPatch?: () => void
 
 	async onload() {
 		await this.loadSettings();
@@ -48,6 +51,8 @@ export default class MdPlus extends Plugin {
 		registerButtonPostProcessor(this)
 		registerCalloutPostProcessor(this)
 		registerNumberWidgetPostProcessor(this)
+
+		patchEmbed(this)
 
 		if (requireApiVersion("1.4.0")) {
 			registerHighlightsPostProcessor(this)
@@ -131,15 +136,15 @@ export default class MdPlus extends Plugin {
 
 		
 			
-			if (this.activeColumnEditor && !this.activeColumnEditor.focused && target instanceof Element) {
+			if (this.activeEditor && !this.activeEditor.focused && target instanceof Element) {
 
-				let {containerEl, cmView, columnData} = this.activeColumnEditor
+				let {containerEl, cmView, columnData, type} = this.activeEditor
 
 				let isMenu = target.closest(".menu")
 				let isModal = target.closest(".modal-container")
 
 				if (!containerEl.contains(target) && !isMenu && !isModal) {
-					saveAndUnloadCalloutColumnEditor(containerEl, cmView, columnData, this)
+					saveAndUnloadEditor(this)
 				} 
 			}
 

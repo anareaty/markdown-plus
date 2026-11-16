@@ -66,8 +66,8 @@ const updateListCheckbox = (target: HTMLElement, newSymbol: string, plugin: MdPl
     if(!wrapper) return
     let editor = plugin.app.workspace.activeEditor?.editor
 
-    if (target.closest(".column-editor-container")) {
-      editor = plugin.activeColumnEditor?.editor
+    if (target.closest(".embedded-editor-container")) {
+      editor = plugin.activeEditor?.editor
     }
 
     if (!editor) return

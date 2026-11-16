@@ -1,7 +1,7 @@
-import { App } from "obsidian";
+
+import { TFile } from "obsidian";
 import MdPlus from "../main";
-import { Prec } from '@codemirror/state';
-import { EditorView } from '@codemirror/view';
+import { createColumnEditor, saveAndUnloadCalloutColumnEditor, saveAndUnloadEditor } from "../utils/editor";
 
 
 
@@ -10,42 +10,6 @@ import { EditorView } from '@codemirror/view';
 
 
 
-export const resolveEditorClass = (plugin: MdPlus) => {
-  if (plugin.cachedEditorClass !== undefined) return plugin.cachedEditorClass;
-  plugin.cachedEditorClass = null;
-  let temp = null;
-  try {
-    //@ts-ignore
-    const registry = plugin.app.embedRegistry
-    const createMdEmbed = registry?.embedByExtension?.md;
-    if (!createMdEmbed) return null;
-
-    temp = createMdEmbed(
-      {app: plugin.app, containerEl: document.createElement("div"), state: {}},
-      null,
-      "",
-    );
-    temp.load();
-    temp.editable = true;
-    temp.showEditor();
-    if (temp.editMode) {
-      const proto = Object.getPrototypeOf(Object.getPrototypeOf(temp.editMode));
-      const ctor = proto?.constructor;
-      if (typeof ctor === "function") {
-        plugin.cachedEditorClass = ctor
-      }
-    }
-  } catch {
-    plugin.cachedEditorClass = null;
-  } finally {
-    try {
-      temp?.unload();
-    } catch {
-      // Best-effort cleanup when probing an unsupported internal API.
-    }
-  }
-  return plugin.cachedEditorClass;
-}
 
 
 
@@ -53,139 +17,6 @@ export const resolveEditorClass = (plugin: MdPlus) => {
 
 
 
-
-export const createEditor = (containerEl: HTMLElement, content: string, view: any, column: any, plugin: MdPlus) => {
-
-   
-  if (plugin.activeColumnEditor) {
-   let {containerEl, cmView, columnData} = plugin.activeColumnEditor
-   saveAndUnloadCalloutColumnEditor(containerEl, cmView, columnData, plugin)
-  }
-  
-  
-
-  const EditorClass = resolveEditorClass(plugin)
-  if (!EditorClass) return
-
-
-  class EmbeddedColumnEditor extends EditorClass {
-    constructor(app: App, containerEl: HTMLElement, owner: any, cmView: any, columnData: any) {
-      super(app, containerEl, owner)
-      this.cmView = cmView
-      this.columnData = columnData
-    }
-
-    buildLocalExtensions() {
-      const extensions = super.buildLocalExtensions();
-
-      extensions.push(
-        Prec.highest(
-          EditorView.domEventHandlers({
-            focusin: (evt) => {
-              evt.stopPropagation();
-              evt.win.setTimeout(() => {
-                if (this.cm.hasFocus) {
-                  this.app.workspace.activeEditor = owner
-                  plugin.activeColumnEditor.focused = true
-                }
-              });
-              return false;
-            },
-
-
-            blur: (e) => {
-              setTimeout(() => {
-                let active = this.containerEl.doc.activeElement
-                if (plugin.activeColumnEditor && active instanceof Element) {
-                  let isMenu = active.closest(".menu");
-                  let isModal = active.closest(".modal-container")
-                  if (!this.containerEl.contains(active)) {
-                    if (!isMenu && !isModal) {
-                      saveAndUnloadCalloutColumnEditor(this.containerEl, this.cmView, this.columnData, plugin)
-                    } else if (!this.cm.hasFocus) {
-                      plugin.activeColumnEditor.focused = false
-                    }
-                  } 
-                } 
-              }, 200)
-            }
-          }),
-        ),
-      )
-
-       return extensions
-    }
-  }
-
-  let instance: any = null;
-  const contextFile = plugin.app.workspace.getActiveFile();
-
-  const owner = {
-    app: plugin.app,
-    scroll: 0,
-    editMode: null,
-    showSearch: () => {},
-    toggleMode: () => {},
-    onMarkdownScroll: () => {},
-    getMode: () => "source",
-    get editor() {
-      return instance?.editor;
-    },
-    get file() {
-      return contextFile;
-    },
-    get path() {
-      return contextFile?.path ?? "";
-    },
-  };
-
-  plugin.activeColumnEditor = new EmbeddedColumnEditor(plugin.app, containerEl, owner, view, column);
-
-  instance = plugin.activeColumnEditor
-  owner.editMode = plugin.activeColumnEditor
-  plugin.activeColumnEditor.load();
-  plugin.activeColumnEditor.set(content);
-
-
-  plugin.activeColumnEditor.focus()
-  let editor = plugin.activeColumnEditor.editor
-  let lastLine = editor.lastLine()
-  let lastLineText = editor.getLine(lastLine)
-  editor.setSelection({line: lastLine, ch: lastLineText.length})
-   
-}
-
-
-
-
-export const saveColumnContent = (newContent: string, view: any, column: any) => {
-    let transaction = view.state.update({
-      changes: [
-        { from: column.from, to: column.to },
-        { from: column.from, insert: newContent }
-      ]
-    })
-    view.dispatch(transaction)
-}
-
-
-
-export const saveAndUnloadCalloutColumnEditor = (containerEl: HTMLElement, view: any, column: any, plugin: MdPlus) => {
-
-  let editorValue = plugin.activeColumnEditor.editor.getValue()
-
-
-  editorValue = ">> " + editorValue.trim().replaceAll("\n", "\n>> ")
-
-  
-  plugin.activeColumnEditor.unload()
-  let parentEl = containerEl.parentElement
-  parentEl?.classList.remove("is-editing")
-  containerEl.remove()
-  plugin.activeColumnEditor = null
-
-  saveColumnContent(editorValue, view, column)
-}
 
 
 
@@ -257,8 +88,8 @@ export const registerCalloutPostProcessor = (plugin: MdPlus) => {
 
           const mouseDownHandler = function (e: MouseEvent) {
 
-            if (plugin.activeColumnEditor) {
-              let {containerEl, cmView, columnData} = plugin.activeColumnEditor
+            if (plugin.activeEditor) {
+              let {containerEl, cmView, columnData} = plugin.activeEditor
               saveAndUnloadCalloutColumnEditor(containerEl, cmView, columnData, plugin)
             }
 
@@ -361,7 +192,7 @@ export const registerCalloutPostProcessor = (plugin: MdPlus) => {
           columnCol.ondblclick = (e) => {
             e.preventDefault()
             e.stopPropagation()
-            
+
 
             //@ts-ignore
             const widget = (calloutEl.cmTile?.widget ?? calloutEl.cmView?.widget)
@@ -371,7 +202,7 @@ export const registerCalloutPostProcessor = (plugin: MdPlus) => {
               columnCol.classList.add("is-editing")
 
               let contentEl = columnCol.find(".callout-content")
-              let editorContainer = columnCol.createEl("div", {cls: "column-editor-container"})
+              let editorContainer = columnCol.createEl("div", {cls: "embedded-editor-container"})
               contentEl.after(editorContainer)
 
 
@@ -430,9 +261,11 @@ export const registerCalloutPostProcessor = (plugin: MdPlus) => {
 
               let editorView = widget.editor.cm
 
+              let file = plugin.app.vault.getAbstractFileByPath(ctx.sourcePath) as TFile
+
 
               editorContainer.setAttribute("data-editor-start", currentColumn.from)
-              createEditor(editorContainer, columnContent, editorView, currentColumn, plugin)
+              createColumnEditor(editorContainer, columnContent, editorView, file, currentColumn, "column", plugin)
 
 
             }
@@ -445,8 +278,14 @@ export const registerCalloutPostProcessor = (plugin: MdPlus) => {
 
 
 
+
   
             
+          }
+        } else {
+          columnCol.ondblclick = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
           }
         }
 

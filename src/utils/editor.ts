@@ -214,7 +214,48 @@ export const saveAndUnloadEditor = (plugin: MdPlus) => {
       saveAndUnloadCalloutColumnEditor(containerEl, cmView, columnData, plugin)
   } else if (type == "embed") {
       saveAndUnloadEmbedEditor(containerEl, plugin)
+  } else if (type == "callout") {
+    saveAndUnloadCalloutContentEditor(containerEl, cmView, columnData, plugin);
+  } else if (type == "callout-title") {
+    saveAndUnloadCalloutTitleEditor(containerEl, cmView, columnData, plugin);
   }
+}
+
+
+var saveAndUnloadCalloutContentEditor = (containerEl: HTMLElement, view: any, column: any, plugin: MdPlus) => {
+  let prevContent = plugin.activeEditor.prevContent;
+  let editorValue = plugin.activeEditor.editor.getValue();
+  let newContent = "> " + editorValue.trim().replaceAll("\n", "\n> ");
+  plugin.activeEditor.unload();
+  let parentEl = containerEl.parentElement;
+
+  parentEl?.classList.remove("is-editing");
+  parentEl?.classList.remove("is-editing-content");
+  containerEl.remove();
+  plugin.activeEditor = null;
+  if (editorValue.trim() != prevContent.trim()) {
+    saveColumnContent(newContent, view, column);
+  }
+
+}
+
+
+
+var saveAndUnloadCalloutTitleEditor = (containerEl: HTMLElement, view: any, column: any, plugin: MdPlus) => {
+  let prevContent = plugin.activeEditor.prevContent;
+  let editorValue = plugin.activeEditor.editor.getValue();
+  let newContent = " " + editorValue.trim().replaceAll("\n", "");
+  plugin.activeEditor.unload();
+  let parentEl = containerEl.parentElement;
+
+  parentEl?.classList.remove("is-editing");
+  parentEl?.classList.remove("is-editing-title");
+  containerEl.remove();
+  plugin.activeEditor = null;
+  if (editorValue.trim() != prevContent.trim()) {
+    saveColumnContent(newContent, view, column);
+  }
+
 }
 
 

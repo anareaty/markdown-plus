@@ -446,7 +446,7 @@ td:has(.table-checkbox:only-child) {
     border-radius: 4px;
 }
 
-.embedded-editor-container > .markdown-source-view {
+.callout[data-callout="col"] .embedded-editor-container > .markdown-source-view {
     min-height: 1.5em;
     font-size: calc(var(--font-text-size) * 0.9)
 }
@@ -518,6 +518,10 @@ td:has(.table-checkbox:only-child) {
     --checkbox-size: 16px !important;
 }
 
+.callout[data-callout="col"] .internal-embed .markdown-preview-view {
+    font-size: 1em;
+}
+
 
 
 
@@ -537,12 +541,11 @@ td:has(.table-checkbox:only-child) {
     user-select: text;
 }
 
-.callout[data-callout="col"].is-editing .callout-content {
+.callout[data-callout="col"].is-editing .callout-content,
+.callout.is-editing-content .callout-content,
+.callout.is-editing-title .callout-title {
     display: none
 }
-
-
-
 
 
 .callout[data-callout="col"] .callout-content > :first-child {
@@ -655,4 +658,18 @@ td:has(.table-checkbox:only-child) {
 .internal-embed.is-editing > .markdown-embed-content,
 .internal-embed.is-editing > .markdown-embed-link {
     display: none;
+}
+
+
+
+.is-editing-title .embedded-editor-container{
+    padding: 4px 8px
+}
+
+.markdown-embed.is-editing {
+    padding-left: 12px;
+}
+
+.markdown-embed.is-editing > .embedded-editor-container{
+    padding: 8px 12px
 }

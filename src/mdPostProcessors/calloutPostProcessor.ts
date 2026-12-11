@@ -1,7 +1,7 @@
 
 import { TFile } from "obsidian";
 import MdPlus from "../main";
-import { createColumnEditor, saveAndUnloadCalloutColumnEditor, saveAndUnloadEditor } from "../utils/editor";
+import { createColumnEditor, saveAndUnloadCalloutColumnEditor } from "../utils/editor";
 
 
 
@@ -27,6 +27,7 @@ export const registerCalloutPostProcessor = (plugin: MdPlus) => {
     plugin.registerMarkdownPostProcessor((el, ctx) => {
 
     let callout = el.find(".callout[data-callout='columns']")
+    let normalCallout = el.find(".callout")
 
     if (callout) {
 
@@ -289,6 +290,100 @@ export const registerCalloutPostProcessor = (plugin: MdPlus) => {
           }
         }
 
+      }
+    } else if (normalCallout) {
+
+      el.onclick = (e) => {
+        if (e.target instanceof HTMLElement && !e.target.closest("input[type='checkbox']")) {
+          e.stopPropagation();
+        }
+      }
+
+      let calloutEl = el.parentElement;
+      if (calloutEl && calloutEl.classList.contains("cm-callout")) {
+        normalCallout.ondblclick = (e) => {
+          e.preventDefault()
+          e.stopPropagation()
+
+
+
+          const widget = calloutEl.cmTile?.widget ?? calloutEl.cmView?.widget
+
+          if (widget) {
+            if (normalCallout.classList.contains("is-editing")) return;
+            if (widget.editor.containerEl.classList.contains("embedded-editor-container")) return
+            
+            let contentEl = normalCallout.find(":scope > .callout-content");
+            let titleEl = normalCallout.find(":scope > .callout-title");
+            
+            let text = widget.text
+            let lines = text.split("\n")
+
+            let titleLine = lines[0]
+            lines = lines.slice(1)
+
+            if (contentEl.contains(e.target)) {
+
+              normalCallout.classList.add("is-editing");
+              normalCallout.classList.add("is-editing-content")
+
+              let editorContainer = normalCallout.createEl("div", { cls: "embedded-editor-container" });
+              contentEl.after(editorContainer);
+
+              let contentText = lines.map((l) => l.replace(/>\s?/, "")).join("\n")
+              
+              
+              let editorView = widget.editor.cm;
+              let file = plugin.app.vault.getAbstractFileByPath(ctx.sourcePath);
+
+              
+
+              let calloutPos = {
+                from: widget.start + titleLine.length + 1,
+                to: widget.end
+              }
+              
+              createColumnEditor(editorContainer, contentText, editorView, file, calloutPos, "callout", plugin)
+
+
+            } else if (titleEl.contains(e.target)) {
+
+
+
+              let titleMatch = titleLine.match(/(^>\s*\[\![^\]]+\])([\+\-])?(.*)/)
+
+
+        
+
+              console.log(titleMatch)
+
+              if (titleMatch) {
+
+                let titleText = titleMatch[3].trim()
+                let symbol = titleMatch[2] || ""
+                let prefix = titleMatch[1] + symbol
+
+                console.log(prefix)
+
+                normalCallout.classList.add("is-editing");
+                normalCallout.classList.add("is-editing-title")
+                let editorContainer = normalCallout.createEl("div", { cls: "embedded-editor-container" });
+                titleEl.after(editorContainer)
+
+                let titlePos = {
+                  from: widget.start + prefix.length + 1,
+                  to: widget.start + titleLine.length
+                }
+
+                let editorView = widget.editor.cm;
+                let file = plugin.app.vault.getAbstractFileByPath(ctx.sourcePath);
+
+                createColumnEditor(editorContainer, titleText, editorView, file, titlePos, "callout-title", plugin)
+
+              }
+            }
+          }
+        }
       }
     }
   })

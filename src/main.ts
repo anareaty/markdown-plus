@@ -65,14 +65,16 @@ export default class MdPlus extends Plugin {
 
 		this.addCommand({
 			id: "insert-checkbox",
+			icon: "check-square",
 			name: 'Вставить флажок',
 			editorCallback: (editor, view) => {
-				editor.replaceSelection("- [ ] ");
+				this.insertCheckbox(editor)
 			}
 		});
 
 		this.addCommand({
 			id: "custom-list-insert",
+			icon: "lightbulb",
 			name: 'Добавить символ списка в строку под курсором',
 			editorCallback: (editor, view) => {
 				let menu = new Menu();
@@ -245,14 +247,14 @@ export default class MdPlus extends Plugin {
 					.setSection("md-plus")
 					.setIcon("check-square")
 					.onClick(async () => {
-						editor.replaceSelection("- [ ] ");
+						this.insertCheckbox(editor)
 					});
 				});
 
 				menu.addItem((i) => {
 					i.setTitle("Добавить символ списка")
 					.setSection("md-plus")
-					.setIcon("help-circle")
+					.setIcon("lightbulb")
 					//@ts-ignore
 					let sub = i.setSubmenu()
 					this.populateListInsertMenu(sub, editor)
@@ -301,6 +303,32 @@ export default class MdPlus extends Plugin {
 
 
 
+
+	async insertCheckbox(editor: Editor) {
+		let cursor = editor.getCursor();
+		if (!cursor) return;
+		let line = editor.getLine(cursor.line);
+		let isList = line.trimStart().startsWith("- ")
+		let checkboxMatch = line.trimStart().match(/^- (\[.\]) .*/);
+		if (checkboxMatch) return
+		let newLine = line;
+		if (isList) {
+		  newLine = line.replace("- ", "- [ ] ")
+		  let lists = this.settings.lists;
+		  for (let list of lists) {
+			if (line.trimStart().startsWith("- " + list.symbol + " ")) {
+			  newLine = line.replace("- " + list.symbol + " ", "- [ ] ")
+			  break;
+			}
+		  }
+		} else {
+		  newLine = "- [ ] " + line
+		}
+	
+		cursor.ch = cursor.ch + newLine.length - line.length
+		editor.setLine(cursor.line, newLine);
+		editor.setCursor(cursor)
+	}
 
 
 
